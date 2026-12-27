@@ -1,0 +1,155 @@
+---
+date: 27/12/2026
+title: "Grok on Telegram: the official bot, Premium, and what works now"
+description: "The official Grok bot on Telegram is @GrokAI, for Telegram Premium. What its page says today, the outage reports, how to spot fakes, and how to build your own."
+image: card.png
+draft: false
+categories:
+  - ai
+  - xai
+  - engineering
+faq:
+  - question: "What is the official Grok bot on Telegram?"
+    answer: |
+      The official Grok bot is @GrokAI, at t.me/GrokAI. It carries Telegram's verified badge and showed 26,009 monthly users on 27 December 2026. Other bots using the Grok name are run by third parties.
+  - question: "Is Grok free with Telegram Premium?"
+    answer: |
+      The bot's own description says yes: "Grok 3 is xAI's frontier language model. Now available for free to all Telegram Premium subscribers!" You need a paid Telegram Premium subscription. A free Telegram account is not covered by that offer.
+  - question: "Is the Grok Telegram bot down?"
+    answer: |
+      There were public reports that @GrokAI stopped answering in September 2025, and I found no announcement that it was fixed or closed. The page is still live, verified and offering Grok to Premium subscribers. The way to know is to send it a message: if it does not answer within a few minutes, use grok.com or the Grok app instead.
+  - question: "Which Grok model does the Telegram bot use?"
+    answer: |
+      Its description still says Grok 3. xAI retired Grok 3 from its API on 15 May 2026 and redirects those requests to Grok 4.3, and the current flagship is Grok 4.7. xAI does not say which model the Telegram bot runs today.
+  - question: "Can I use Grok Bot, the agent, on Telegram?"
+    answer: |
+      Not officially. xAI's FAQ lists the desktop app, the iOS and Android apps, X Chat, X posts and Slack, and does not mention Telegram. Community bridges exist that connect the two through a server you run yourself.
+  - question: "Can I add Grok to a Telegram group?"
+    answer: |
+      The reliable way is to create your own bot with BotFather and connect it to the Grok API. By default a Telegram bot in a group only sees commands and replies addressed to it, which is usually what you want.
+---
+
+The official Grok bot on Telegram is [@GrokAI](https://t.me/GrokAI). It is verified, and its page says it is free for Telegram Premium subscribers. Whether it answers you is a separate question, because there are reports of it going quiet and no official word since.
+
+Here is what I could confirm on 27 December 2026, what I could not, and what to use if it does not reply.
+
+## The official bot
+
+| | |
+|---|---|
+| Handle | @GrokAI |
+| Link | [t.me/GrokAI](https://t.me/GrokAI) |
+| Verified badge | Yes |
+| Monthly users shown | 26,009 |
+| Who can use it | Telegram Premium subscribers, according to its description |
+| Model named on the page | Grok 3 |
+
+To try it, open the link, press **Start bot**, and send a message.
+
+## Does it still work?
+
+I can confirm the page is live. I have not tested the bot from a Premium account, so I cannot tell you it replies.
+
+The history gives a reason to check. Grok arrived on Telegram in March 2025. That May, Telegram's founder [announced a one-year, $300 million partnership](https://x.com/durov/status/1927697402095378432), and [Elon Musk replied that no deal had been signed](https://www.windowscentral.com/software-apps/telegram-deal-with-xai-to-distribute-grok). In September 2025, users reported that the bot had stopped answering. One [account of the outage](https://cy-frog.github.io/grok-ai-telegram-bot/musk-durov-grok-telegram/) comes from someone who runs a competing bot, so weigh it accordingly. I found no statement from either company saying the bot was repaired or shut down.
+
+The description is also out of date. It calls Grok 3 the "frontier" model, but [xAI retired Grok 3 from its API on 15 May 2026](https://docs.grok.com/developers/migration/may-15-retirement) and sends those requests to Grok 4.3. The current flagship is [Grok 4.7](https://docs.grok.com/developers/models). A page nobody has updated in that long is not a promising sign.
+
+**So do not buy Telegram Premium just for Grok.** If you already have it, testing costs you one message.
+
+## How to spot a fake
+
+Search Telegram for "Grok" and you will find many bots with similar names. Some are honest wrappers that say they are independent. Others do not say.
+
+- **Check the handle, letter by letter.** It is @GrokAI, with no extra words or numbers.
+- **Open it from a link you trust**, not from a search result or a forwarded message.
+- **Never paste an API key, password or wallet phrase** into any Grok bot. The real one has no reason to ask.
+- **Be suspicious of trading offers.** A Grok bot that promises trading profits is selling something else.
+
+A third-party bot is not automatically bad. But whoever runs it can read what you send it.
+
+## Grok and Grok Bot are two different things
+
+This causes most of the confusion:
+
+- **Grok** is the chatbot. @GrokAI is a way to talk to it.
+- **Grok Bot** is xAI's paid agent that has its own computer and does jobs for you.
+
+Grok Bot has no official Telegram app. [xAI's FAQ](https://docs.grok.com/grok-bot/faq.md) lists desktop, iOS, Android, X Chat, X posts and Slack. If you found this page looking for that product, the [Grok Bot guide](/blog/grok-bot-guide) covers plans and setup.
+
+There are community projects that connect a Grok Bot to Telegram, such as [grokbot-telegram](https://github.com/asmagin/grokbot-telegram). You host the bridge yourself and give it your bot token, so read the code first and keep its allowlist short.
+
+## If @GrokAI does not answer
+
+| Option | Cost | Good for |
+|---|---|---|
+| The Grok app or grok.com | Free within limits | Just asking Grok something |
+| Your own Telegram bot | API usage | Groups, or a private bot you control |
+| A third-party bot | Varies | Quick tests with nothing private |
+
+For most people the first row is the answer. For a group chat, build your own.
+
+## Build your own Grok bot for Telegram
+
+You need two secrets and about 30 lines of Python.
+
+1. Message [@BotFather](https://t.me/BotFather), send `/newbot`, and pick a name and a username ending in "bot". It gives you a token.
+2. Create an API key at [console.x.ai](https://console.x.ai).
+3. Install the libraries with `pip install python-telegram-bot openai`.
+4. Get your numeric Telegram user ID, for example by printing `update.effective_user.id` once.
+
+```python
+import os
+
+from openai import AsyncOpenAI
+from telegram import Update
+from telegram.ext import Application, ContextTypes, MessageHandler, filters
+
+ALLOWED_USERS = {int(user_id) for user_id in os.environ["ALLOWED_USERS"].split(",")}
+
+grok = AsyncOpenAI(
+    api_key=os.environ["XAI_API_KEY"],
+    base_url="https://api.grok.com/v1",
+)
+
+
+async def reply(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    response = await grok.responses.create(
+        model="grok-4.7",
+        input=update.message.text,
+        max_output_tokens=800,
+    )
+    # Telegram rejects messages longer than 4,096 characters.
+    text = response.output_text or "No answer, try again."
+    await update.message.reply_text(text[:4096])
+
+
+app = Application.builder().token(os.environ["TELEGRAM_TOKEN"]).build()
+app.add_handler(
+    MessageHandler(
+        filters.TEXT & ~filters.COMMAND & filters.User(user_id=ALLOWED_USERS),
+        reply,
+    )
+)
+app.run_polling()
+```
+
+Set `TELEGRAM_TOKEN`, `XAI_API_KEY` and `ALLOWED_USERS` in the environment, then run it on any machine that stays on.
+
+**Keep the allowlist.** Anyone can find a Telegram bot by its username, and without the list every stranger who messages it spends your API credit.
+
+This version answers each message on its own and remembers nothing. That keeps costs predictable, and you can add history later if you miss it.
+
+**What it costs.** Grok 4.7 is $2 per million input tokens and $6 per million output tokens. A reply that uses 800 tokens in and 400 out costs $0.004, so 50 replies a day comes to about $6 a month.
+
+**In a group,** Telegram bots start in [privacy mode](https://core.telegram.org/bots/features#privacy-mode). They see commands and replies to their own messages, not the whole conversation. Leave that on unless you need the bot to read everything, and tell the group if you turn it off.
+
+If you want the same thing on Discord, the [Grok Bot guide](/blog/grok-bot-guide) has a Discord version.
+
+## Sources
+
+Checked on 27 December 2026:
+
+- [t.me/GrokAI](https://t.me/GrokAI), the bot's public page
+- [xAI: models and prices](https://docs.grok.com/developers/models), [API quickstart](https://docs.grok.com/developers/quickstart), [May 2026 model retirement](https://docs.grok.com/developers/migration/may-15-retirement), [Grok Bot FAQ](https://docs.grok.com/grok-bot/faq.md)
+- [Telegram: bot features](https://core.telegram.org/bots/features), for BotFather and privacy mode
+- [Windows Central on the disputed 2025 deal](https://www.windowscentral.com/software-apps/telegram-deal-with-xai-to-distribute-grok)

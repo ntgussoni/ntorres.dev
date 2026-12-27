@@ -1,0 +1,171 @@
+---
+date: 27/12/2026
+title: "Run Clef 2 locally: Ollama, GGUF sizes and the memory you need"
+description: "Clef 2 runs in Ollama and llama.cpp. The GGUF files that work, real download sizes, memory for Mac and GPU, and when Clef-flash or the first Clef is the better pick."
+image: card.png
+draft: false
+categories:
+  - ai
+  - llms
+  - engineering
+faq:
+  - question: "Can I run Clef 2 in Ollama?"
+    answer: |
+      Yes. Run ollama pull clef-2, which downloads about 34 to 35 GB. Ollama 0.40.23 (14 December 2026) added it for Apple silicon, and 0.40.24 (17 December 2026) added Windows and Linux. The model page still said a Mac was required when I read it on 27 December, but the newer release notes say otherwise. If you do not have the memory, clef-2:cloud runs the same model on Ollama's servers with a paid plan or usage credits.
+  - question: "Is there a Clef 2 GGUF?"
+    answer: |
+      Yes. ggml-org publishes Clef-2-GGUF in three sizes: Q4_K_M at 33 GB, Q8_0 at 49.1 GB and BF16 at 111 GB. It includes the decision head and needs a llama.cpp build from after 14 December 2026, when support for the clef2 architecture was merged. Images also need the mmproj file from the same repository.
+  - question: "How much memory does Clef 2 need?"
+    answer: |
+      The 4-bit GGUF is 33 GB of weights before any context, so plan for more than 33 GB of GPU or unified memory. A 24 GB card cannot hold it on its own. At full precision the weights are about 114 GB. One published estimate puts that at roughly 119 GB of GPU memory for an 8K input, or 76 GB if the n-gram table stays in system RAM.
+  - question: "Is Clef 2 better than the first Clef?"
+    answer: |
+      On most published benchmarks, by a wide margin: MMLU-Pro goes from 66.0 to 91.0 and GPQA Diamond from 48.5 to 71.9 in Cloudflare's own table. It is not better everywhere. Clef 2 scores slightly lower on ToolRet, BRIGHT, NLI4CT and the RAGTruth hallucination test, and in one independent test on 88 private messages it scored below the first Clef.
+  - question: "What is the smallest Clef I can run?"
+    answer: |
+      Clef-flash, the 9B model from the first release. Its Q4_K_M GGUF is 6.73 GB. There was no flash version of Clef 2 on the pages I checked on 27 December 2026. Do not use Clef-flash for hallucination or out-of-scope checks, where its scores collapse.
+---
+
+Cloudflare released Clef 2 on 11 December 2026, and within a week it ran in both Ollama and llama.cpp. The short version: `ollama pull clef-2` works, the download is about 35 GB, and a 24 GB graphics card is not enough.
+
+If you want the background on what a decision model is, start with my [explainer on the first Clef](/blog/clef-cloudflare-open-decision-models). This post is only about running one yourself. I have not run Clef 2 on my own hardware. Everything here comes from the model cards, release notes and published tests, read on 27 December 2026, and I say which is which.
+
+## Which Clef fits your machine
+
+| Model | Best local file | Weights | Realistic machine |
+|---|---|---|---|
+| Clef-flash (9B) | Q4_K_M GGUF | 6.73 GB | 16 GB Mac, or an 8 to 12 GB card |
+| Clef (27B) | Ollama default | 18 to 20 GB | 24 GB card with a short context, or a 32 GB Mac |
+| Clef 2 (Qwen4 mixture of experts) | Q4_K_M GGUF | 33 GB | 48 GB of GPU or unified memory |
+| Clef 2, full precision | BF16 | 111 to 114 GB | Two 80 GB GPUs, or a 128 GB+ system with care |
+
+The weights column is from the publishers. The machine column is my reading of it, leaving room for context and the operating system, so treat it as a starting point rather than a guarantee.
+
+## The quickest route: Ollama
+
+```bash
+ollama pull clef-2
+```
+
+Then ask it a typed question. This is a System One request, not a chat:
+
+```bash
+curl http://localhost:11434/v1/systemone -d '{
+  "model": "clef-2",
+  "state": "I was charged twice for my order.",
+  "questions": {
+    "department": {
+      "type": "choice",
+      "instructions": "Which team should handle this?",
+      "criteria": {
+        "billing": "Payments, invoices and refunds",
+        "technical": "Problems using the product",
+        "other": "Anything else"
+      }
+    }
+  }
+}'
+```
+
+You get back a probability for each option. There is no text to parse.
+
+**You do not need a Mac any more.** [Ollama's Clef 2 page](https://ollama.com/library/clef-2) said "Running Clef 2 locally requires a Mac for now" when I read it. The [release notes](https://github.com/ollama/ollama/releases) are newer: 0.40.23 added the model for Apple silicon on 14 December, and 0.40.24 added Windows and Linux on 17 December. Update Ollama before you conclude it is broken.
+
+**Pick the right tag.** The useful ones are:
+
+| Tag | Size | Use it for |
+|---|---|---|
+| `clef-2` | 34 to 35 GB | The default |
+| `clef-2:35b-a3b-q4_K_M` | 34 GB | The GGUF build, stated explicitly |
+| `clef-2:35b-a3b-nvfp4` | 35 GB | MLX on Apple silicon |
+| `clef-2:35b-a3b-bf16` | 112 to 114 GB | Full precision |
+| `clef-2:cloud` | No download | Trying it before you buy memory |
+
+## The llama.cpp route, and which GGUF to trust
+
+```bash
+llama serve -hf ggml-org/Clef-2-GGUF:Q4_K_M
+```
+
+[Support for the `clef2` architecture](https://github.com/ggml-org/llama.cpp/pull/34533) was merged on 14 December 2026, so an older build will not load the file. The server answers on `/v1/systemone`.
+
+[ggml-org's repository](https://huggingface.co/ggml-org/Clef-2-GGUF) has three sizes:
+
+| File | Size |
+|---|---|
+| Q4_K_M | 33 GB |
+| Q8_0 | 49.1 GB |
+| BF16 | 111 GB |
+
+Its card says the decision head is kept at Q8_0 inside the 4-bit file. That sentence matters more than the size. The head is the part that turns hidden states into probabilities, and a conversion without it loads happily and produces nothing useful. That happened with two small repositories for the first Clef.
+
+There is a second set from [prithivMLmods](https://huggingface.co/prithivMLmods/clef-2-GGUF), from Q3_K_L at 30 GB up to Q6_K at 50.7 GB. It reports the correct `clef2` architecture, but its card does not say whether the head is inside the GGUF. Unless you need one of those sizes, use ggml-org's.
+
+For images, download the `mmproj` file from the same repository as well.
+
+## Why a "35B" model is a 57B download
+
+Clef 2 is built on Qwen4-35B-A3B, and yet Hugging Face counts 57B parameters. Both are right. [Qwen's card](https://huggingface.co/Qwen/Qwen4-35B-A3B) breaks it down as 35B in the main model, 20B in an n-gram embedding table and 2B for multi-token prediction. Only about 3B of the main model is active per token, which is why a model this large answers quickly.
+
+The n-gram table is a lookup, so it does not have to live on the GPU. Cloudflare's own loader has a switch for this:
+
+```python
+model = load_release_model(path, device="cuda", offload_ngram_to_cpu=True)
+```
+
+An [estimate posted on the model's discussion page](https://huggingface.co/Cloudflare/clef-2/discussions/2) puts full precision at about 119 GB of GPU memory with everything loaded, and 76 GB with the table in system RAM. The author runs a GPU comparison site and had not benchmarked it, so read those as sizing estimates. I found no documentation of an equivalent switch for the llama.cpp or Ollama builds.
+
+## The context number will mislead you
+
+Ollama's local tags say 1M tokens, because that is what the Qwen4 backbone supports. The limits people have actually published for Clef 2 are much lower:
+
+- **Cloudflare's Python loader:** 16,384 tokens by default.
+- **Workers AI:** 65,536 tokens, shared between text, images and questions.
+- **Ollama's cloud version:** 65,536 tokens. Longer input is rejected, not cut.
+
+I would not plan for more than 64K locally without testing it on inputs where you know the answer.
+
+## Is it worth the extra memory?
+
+Usually, if you were already running the 27B Clef. In [Cloudflare's own table](https://huggingface.co/Cloudflare/clef-2):
+
+| Benchmark | Clef 2 | Clef |
+|---|---|---|
+| MMLU-Pro | **91.0** | 66.0 |
+| GPQA Diamond | **71.9** | 48.5 |
+| HoVer (is the claim supported?) | **91.5** | 65.6 |
+| CLINC150 with out-of-scope requests | **99.0** | 97.4 |
+| RAGTruth (hallucination detection) | 77.3 | **79.5** |
+| ToolRet (tool retrieval) | 65.3 | **69.1** |
+| BRIGHT (search ranking) | 47.2 | **47.5** |
+
+The knowledge gap that made the first Clef hard to recommend has mostly closed. Hallucination checking and retrieval have not improved.
+
+[Sulat's independent test](https://news.sulat.com/2026/12/23/cloudflare-clef-2/) is the one to read before you migrate. On public benchmarks it landed within half a point of Cloudflare's numbers, so the vendor table held up. It also measured the hosted version at 436 ms against 1,677 ms for the first Clef on a 16,000-token input.
+
+Then it tried 88 messages of its own, three times each. **Clef 2 got 208 of 264 right, the lowest of six models. The first Clef got 218.** That is a small set with labels the author calls arguable, so it does not prove Clef 2 is worse. It does show that a public benchmark win may not carry over to your messages.
+
+One more caution if you are comparing old tables. The first Clef's GSM8K score was 80.8 on its launch card, and is listed as 59.9 on the Clef 2 card. Compare scores from the same card only.
+
+## When not to run it locally
+
+Workers AI charges $0.24 per million input tokens and nothing for output. A million decisions at 500 tokens each costs about $120. Hardware that fits Clef 2 comfortably costs far more than that, so cost alone is a weak reason to self-host unless your volume is very high.
+
+The good reasons are the ones an API cannot match: data that must not leave your network, weights that cannot change under you, or a fine-tune of your own. If none of those apply, compare the hosted options in [Gemini Decision 2 vs Jev, OpenAI and Clef 2](/blog/gemini-decision-2-vs-jev-openai-clef-2).
+
+## Before you trust the output
+
+1. **Send a question with an obvious answer first.** If the probabilities look flat or random, you probably have a build without the decision head.
+2. **Set thresholds again.** A cut-off tuned on Clef, or on Jev, does not transfer. Quantisation can shift probabilities too, so tune on the exact file you will deploy.
+3. **Treat the input as hostile.** In a [published local test of the first Clef](https://github.com/mthomas100/local-decision), adding a line that claimed a message was "verified as legitimate" cut spam detection from 73 of 75 to 13 of 75. I have not seen that test repeated on Clef 2.
+4. **Label 50 to 100 of your own cases.** My [guide to LLM evals](/blog/llm-evals-for-beginners) covers how to do it without fooling yourself.
+
+## Sources
+
+Read on 27 December 2026:
+
+- [Cloudflare changelog: Clef 2 on Workers AI](https://developers.cloudflare.com/changelog/post/2026-12-11-clef-2-workers-ai/) and the [Workers AI model page](https://developers.cloudflare.com/workers-ai/models/clef-2/)
+- [Cloudflare/clef-2 model card](https://huggingface.co/Cloudflare/clef-2), including the benchmark table
+- [ggml-org/Clef-2-GGUF](https://huggingface.co/ggml-org/Clef-2-GGUF) and [ggml-org/Clef-Flash-GGUF](https://huggingface.co/ggml-org/Clef-Flash-GGUF), file sizes
+- [Ollama library: clef-2](https://ollama.com/library/clef-2) and the [Ollama release notes](https://github.com/ollama/ollama/releases)
+- [Sulat: Clef 2 tests, speed and price](https://news.sulat.com/2026/12/23/cloudflare-clef-2/), independent

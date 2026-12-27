@@ -1,7 +1,8 @@
 ---
 date: 07/10/2026
+updated: 27/12/2026
 title: "OpenAI's Decisions API vs Jev and Clef: what the docs actually say"
-description: "OpenAI's Decisions API is in public beta: gpt-6-luna, typed answers, $0.10 per million input tokens. How it compares with Jev and Clef, and what OpenAI has not published."
+description: "OpenAI's Decisions API at launch: gpt-6-luna, typed answers, $0.10 per million input tokens. How it compares with Jev and Clef, and what OpenAI has not published."
 image: card.png
 draft: false
 categories:
@@ -23,11 +24,13 @@ faq:
       Not on the evidence published so far. OpenAI has published no accuracy or calibration numbers for the endpoint, no architecture description, and no comparison against Jev or Clef. Jev is the only one of the three with a measured calibration figure on the community Decision Index (ECE 0.074), and Clef is the only one whose weights you can download and pin. What the Decisions API adds is image input at frontier-model quality, a refusal answer type that neither competitor documents, enterprise data controls, and five first-party SDKs.
   - question: "Can the Decisions API read images?"
     answer: |
-      Yes. The input accepts a user message with mixed text and image parts, and images must be inline base64 data URLs. Hosted HTTP or HTTPS image URLs and file_id inputs are not supported by this endpoint. That is the clearest capability difference from Jev, which is text and JSON only. Clef also reads images, with up to four per request on Workers AI.
+      Yes. The input accepts a user message with mixed text and image parts. Images can be inline base64 data URLs or, since the public beta ended, public HTTP or HTTPS URLs. file_id inputs are not supported. Jev was text and JSON only when this post was written, and newer versions (1.14 and later) also read images. Clef also reads images, with up to four per request on Workers AI.
   - question: "Is the Decisions API generally available?"
     answer: |
-      No. It is in public beta as of 6 October 2026, open to all developers, and OpenAI's documentation says it expects general availability in the coming weeks. The endpoint supports gpt-6-luna only, and there are no fine-tuning, batch-decision or self-hosting options for it.
+      Yes, since 22 October 2026. It launched in public beta on 6 October 2026. The endpoint still supports gpt-6-luna only.
 ---
+
+*Update, 27 December 2026: the Decisions API left beta on 22 October, now takes 400 questions per request and public image URLs, and has been tested independently. Jev also reads images now. For current prices and results, see [Gemini Decision 2 vs Jev 1.16 vs OpenAI vs Clef 2](/blog/gemini-decision-2-vs-jev-openai-clef-2). The post below describes the launch week.*
 
 The decision model category got its first frontier lab yesterday. OpenAI [released the Decisions API into public beta](https://community.openai.com/t/decisions-api-is-now-available-in-public-beta/1403877) on 6 October 2026 at 20:47 UTC, and unlike the two vendors I have already written about, it published the request schema, the response schema, the price and the data controls on the same day. The announcement itself was a [two-line post from @OpenAIDevs](https://x.com/OpenAIDevs/status/2107573382229188645) and a 72-second video.
 
