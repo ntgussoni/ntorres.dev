@@ -1,5 +1,6 @@
 ---
 date: 06/10/2026
+updated: 27/12/2026
 title: "Clef (Cloudflare) explained: open decision models you can run yourself"
 description: "Cloudflare's Clef is an Apache-2.0 decision model with Jev's API. What the benchmarks really say, what the packaging gets wrong, and how to choose."
 image: card.png
@@ -28,6 +29,8 @@ faq:
     answer: |
       Use Clef-flash for high-volume gates that can only skip or downgrade work, and only with thresholds measured for it. Use the 27B Clef for anything that merges, deletes, sends or passes a policy, and never use either flash model as a hallucination or out-of-scope guardrail: on the Decision Index, Clef-flash scores 35.6 on RAGTruth against 79.4 for Clef and 76.5 for Jev, below that benchmark's 51.8 chance line, and 66.8 on CLINC150 with out-of-scope requests against 97.4 for Clef.
 ---
+
+*Update, 27 December 2026: Cloudflare has since released Clef 2, which scores much higher on the knowledge benchmarks where this version was weak. For local setup, GGUF files and memory, see [how to run Clef 2 locally](/blog/clef-2-run-locally-ollama-gguf). The rest of this post covers the first Clef and Clef-flash as they were on 6 October.*
 
 The open decision model field got its first big cloud platform three weeks after the category was defined. Cloudflare released **Clef** and **Clef-flash** on 1 October 2026: open-weight models that read a state and a set of typed questions and return a probability for every allowed answer, with no text to parse. If you read my [explainer on Jev and the System One idea](/blog/jev-typesafe-system-one-model), you already know the shape of the category. This is the same category from a company with a GPU network, which is why the models matter more than the announcement does.
 
@@ -102,6 +105,8 @@ Three findings from that work matter more than the headline accuracy.
 Knowviq's write-up, from 938 checks of its own production traffic, shows both sides of the same picture. Clef's sentence-support scoring trails Jev badly (AUC 0.786 against 0.978, on a random sample of 50 sentences), because it often marks a sentence unsupported even when the evidence says the same thing word for word. But at the answerable gate, Clef hides far fewer good answers than Jev does (7.3% against 22.2% at a 0.75 threshold), and it ties Jev on ranking results (AUC 0.894 against 0.899). The threshold problem shows up again: Knowviq's badge rule, tuned to Jev's confidence values at 0.7, hid 82% of relevant results under Clef and 87% under Clef-flash, against 41% under Jev. Three teams, three times, the same conclusion. The model is not the only thing you migrate.
 
 ## What to know before you run it locally
+
+This section covers the first Clef (27B) and Clef-flash (9B). Clef 2 needs a different file and more memory, covered in [run Clef 2 locally](/blog/clef-2-run-locally-ollama-gguf).
 
 This is the part I checked by hand, because it is where the open weights stop being a marketing claim and start being files on your machine. It is also the part I got wrong first time round, so the method note is worth stating: checking whether a repo contains a file called `joint_head.safetensors` tells you nothing about whether the head is in the model, because in a GGUF conversion the head tensors live inside the quantised file.
 

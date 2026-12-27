@@ -1,0 +1,141 @@
+---
+date: 27/12/2026
+title: "Claude Opus 5.6 vs GPT-6.3 Astra: the effort setting decides the bill"
+description: "Opus 5.6 costs half as much per token as GPT-6.3 Astra, but at max effort it can cost eight times more per job. Independent tests, compared by effort level."
+image: card.png
+draft: false
+categories:
+  - ai
+  - llms
+  - engineering
+faq:
+  - question: "Is Claude Opus 5.6 better than GPT-6.3 Astra?"
+    answer: |
+      It depends on the test. Opus 5.6 leads Artificial Analysis's Intelligence Index, 65 to 61 at max effort. GPT-6.3 Astra leads the Vals Index, 71.7% to 70.0%, and Bug Hunt Bench, 64.7 to 64.3 bugs fixed out of 105. The two labs that ran Terminal-Bench 4.1 independently disagree on the winner. Most of these gaps are small.
+  - question: "Which is cheaper, Opus 5.6 or GPT-6.3 Astra?"
+    answer: |
+      Per token, Opus 5.6: $4 input and $20 output per million, against $8 and $40 for Astra. Per finished task it depends on effort. On Artificial Analysis's index, Opus at max effort costs $11.54 per task and Astra $8.71. At high effort, Opus reaches the same score as Astra's max for about $2.20. Avoid max effort on Opus unless you have measured that it helps.
+  - question: "Which is better for coding?"
+    answer: |
+      Both are close to the top. For finding and fixing bugs across a repository, Astra did better at similar cost in Bug Hunt Bench. On Vals, Opus did better on SWE-bench Multimodal, 61.7% to 43.1%, and Astra on Vibe Code Bench, 85.2% to 80.5%, where Opus cost about a third as much per run.
+  - question: "When were Claude Opus 5.6 and GPT-6.3 Astra released?"
+    answer: |
+      OpenAI released GPT-6.3 Astra on 11 December 2026 and Anthropic released Claude Opus 5.6 on 21 December 2026. Claude Sonnet 5.6 came out the same day as Opus.
+  - question: "What effort level should I use?"
+    answer: |
+      Start with medium or high on Opus 5.6 and with high on GPT-6.3 Astra. On Artificial Analysis's index, Opus gains 2 points from medium to high and another 4 from high to max, but max uses more than four times as many output tokens as high. Astra gains 4 points from medium to high and 3 more from high to max.
+---
+
+GPT-6.3 Astra came out on 11 December and Claude Opus 5.6 on 21 December. Opus is half the price per token. That does not make it the cheaper model.
+
+**The short answer:** for everyday coding and office work, start with Opus 5.6 at medium or high effort, where it is both strong and cheap. For long bug hunts and repository-wide work, start with Astra. Leave Opus's max effort alone until you have measured that you need it, because that setting is where the cost advantage disappears.
+
+I did not run these tests. This post compares the vendors' figures with the independent ones available on 27 December 2026, six days after Opus came out.
+
+## Price per token
+
+| Per million tokens | Claude Opus 5.6 | GPT-6.3 Astra |
+|---|---|---|
+| Input | $4 | $8 |
+| Output | $20 | $40 |
+| Cached input | $0.20 | $0.40 |
+| Input, above 272K tokens | $4 | $16 |
+| Output, above 272K tokens | $20 | $60 |
+| Context window | 1M | 1.05M |
+| Maximum output | 128K | 128K |
+
+Astra's higher rate applies to the whole request once the input passes 272,000 tokens, not only to the part above it. If you regularly send very large contexts, Opus costs a quarter as much on input.
+
+## Price per finished task
+
+A token price tells you little if one model uses four times as many tokens. [Artificial Analysis](https://artificialanalysis.ai/models/claude-opus-5-6) publishes its Intelligence Index at each effort level:
+
+| Effort | Opus 5.6 score | Output tokens | Minutes | Astra score | Output tokens | Minutes |
+|---|---|---|---|---|---|---|
+| Max | **65** | 200k | 26.5 | 61 | 52.6k | 18.5 |
+| Xhigh | **62** | 68.2k | 9.3 | 59 | 23.9k | 8.8 |
+| High | **61** | 44.8k | 6.1 | 58 | 17.1k | 5.6 |
+| Medium | **59** | 34.4k | 4.7 | 54 | 9.8k | 3.3 |
+| Low | **59** | 30.9k | 4.4 | 39 | 3.9k | 1.4 |
+
+Tokens and minutes are per task.
+
+Opus scores higher at every level. It also writes far more to get there. At max effort it costs **$11.54 per task against $8.71 for Astra**, despite the lower token price.
+
+One step down, the picture flips. Opus at high effort scores 61, the same as Astra at max. [One write-up of the same data](https://pub.towardsai.net/claude-opus-5-6-vs-gpt-6-3-astra-what-are-people-saying-after-day-one-eaada839a1d7) puts that at about $2.20 per task. Anthropic describes it as about a third of Astra's cost for the same score.
+
+Look at the bottom row too. Opus loses almost nothing between medium and low. Astra falls from 54 to 39, so low effort on Astra is for simple jobs only.
+
+## The bug hunt that cost $216
+
+[Bug Hunt Bench](https://bughunt.productcompass.pm/models/opus-5-6) plants 105 bugs in two production repositories and asks each model to find and fix them, using its own command-line tool. It is close to how many of us use these models.
+
+| Setting | Bugs fixed (of 105) | Cost | Time |
+|---|---|---|---|
+| Astra, max | **64.7** | $27 | 54 minutes |
+| Opus 5.6, max | 64.3 | $216 | 7 hours 19 minutes |
+| Astra, xhigh | 63.3 | $23 | Not given |
+| Opus 5.6, xhigh | 58 | $35 | 49 minutes |
+| Opus 5.6, high | 52.7 | $22 | 29 minutes |
+| Opus 5.6, medium | 51 | $18 | 22 minutes |
+
+At max effort the two are tied, and Opus costs eight times as much. At around $23, Astra fixes about ten more bugs.
+
+There is a fair caveat. The Opus max figure averages three runs that scored 68, 65 and 60, and the author says gaps of a few points can be noise. A tie at the top is a tie. An eightfold cost difference is not noise.
+
+## Where independent tests disagree
+
+Terminal-Bench 4.1 measures multi-step work in a terminal. Four sources report it:
+
+| Who ran it | Opus 5.6 | GPT-6.3 Astra |
+|---|---|---|
+| Anthropic | **73.0%** | 67.3% |
+| OpenAI | Not released yet | 67.3% |
+| [Vals AI](https://www.vals.ai/benchmarks/terminal-bench-4-1) | 67.2% | **71.7%** |
+| Artificial Analysis, [as reported here](https://openclawdc.com/blog/opus-5-6-vs-gpt-6-3-astra/) | **73.2%** | 66.2% |
+
+Two independent labs, same benchmark, opposite winners. Vals gives a margin of error of about 5 points on each score, so its gap is within the noise. Anyone who tells you this benchmark settles the question has picked one row.
+
+Vals does show a cost difference: $2.56 per test for Opus and $5.53 for Astra.
+
+**There is also a detail behind Anthropic's 73.0%.** Opus 5.6 has safety classifiers that pass some requests to an older Claude model. According to [Tech Times, citing Anthropic's system card](https://www.techtimes.com/articles/332844/20261222/claude-opus-56-posts-730-coding-score-older-claude-models-answered-152-test-requests.htm), older models answered 15.2% of the requests in that run. The score describes the product you would use, rather than Opus 5.6 alone. In Vals's index the fallback rate was much lower, at 1.7%.
+
+## Other results worth knowing
+
+From [Vals's Opus page](https://www.vals.ai/models/anthropic_claude-opus-5-6) and [Astra page](https://www.vals.ai/models/openai_gpt-6.3-astra), with cost per test in brackets:
+
+| Test | Opus 5.6 | GPT-6.3 Astra |
+|---|---|---|
+| Vals Index, professional work | 70.0% ($10.98) | **71.7%** ($19.70) |
+| SWE-bench Multimodal, fixing issues with images | **61.7%** ($4.16) | 43.1% ($1.88) |
+| Vibe Code Bench, building apps | 80.5% ($5.53) | **85.2%** ($16.01) |
+| Terminal-Bench-Science | 71.4% ($19.15) | **81.4%** ($15.19) |
+| ProgramBench | **22.0%** ($31.83) | 18.5% ($32.78) |
+
+On everyday tasks they are nearly level. [Kingy's 96-run comparison](https://kingy.ai/blog/astra-6-3-vs-opus-5-6/) used 18 small jobs without tools. At high effort, Opus passed 35 of 36 for $1.11 in total, and Astra passed 33 of 36 for $3.74. At max effort the order reversed, 8 of 12 for Opus and 10 of 12 for Astra, partly because long answers hit the output limit.
+
+## What each one has that the other does not
+
+**GPT-6.3 Astra** takes audio directly, and OpenAI describes native video understanding as well. It also has a persistent mode, where the model works on one request for hours. On Artificial Analysis's index, persistent mode scored 61, the same as max, while taking 33.5 minutes per task instead of 18.5. OpenAI's gains for it are on open research problems, so use it for those.
+
+**Claude Opus 5.6** has flat pricing at any context length and a more recent knowledge cutoff, October 2026 against 18 May 2026 for Astra. That matters if you work with libraries that changed over the summer. Its drawback is the classifiers. Anthropic says they are conservative and will block some unrelated work, in biology, security, cryptography and model-training research. If that is your field, test before you commit.
+
+## What I would do
+
+- **Default coding assistant:** Opus 5.6 at medium, and high for harder changes.
+- **Finding bugs across a whole repository:** Astra at xhigh. It is within two bugs of the best score, for $23.
+- **Very long contexts:** Opus, because Astra's price doubles on input above 272K tokens.
+- **Audio input:** Astra.
+- **Large volumes of simpler work:** neither. Claude Sonnet 5.6 costs $2 and $10, and scored 62.6% on Vals's Terminal-Bench run, within a few points of Opus.
+
+Pick the effort level as carefully as the model. I wrote about matching the model to the job in [model tiering for loops](/blog/loop-engineering-model-tiering), and effort is the same decision again. The boring advice holds here as well: run ten of your own tasks at two effort levels, and write down the cost next to the result.
+
+## Sources
+
+Read on 27 December 2026:
+
+- Anthropic: [Claude Opus 5.6 announcement](https://www.anthropic.com/news/claude-opus-5-6), [models overview](https://platform.claude.com/docs/en/models/overview)
+- OpenAI: [GPT-6.3 Astra announcement](https://openai.com/index/introducing-gpt-6-3-astra/), [model page](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
+- Artificial Analysis: [Opus 5.6](https://artificialanalysis.ai/models/claude-opus-5-6), [GPT-6.3 Astra](https://artificialanalysis.ai/models/gpt-6-3-astra)
+- [Bug Hunt Bench](https://bughunt.productcompass.pm/models/opus-5-6), with [Astra's results as posted by its author](https://x.com/PawelHuryn/status/2131505229463961958)
+- [Vals AI](https://www.vals.ai/benchmarks/terminal-bench-4-1), [Kingy](https://kingy.ai/blog/astra-6-3-vs-opus-5-6/), and [DataCamp](https://www.datacamp.com/blog/claude-opus-5-6-vs-gpt-6-3-astra) for cached and long-context prices

@@ -1,0 +1,167 @@
+---
+date: 27/12/2026
+title: "Gemini Decision 2 vs Jev 1.16 vs OpenAI Decisions API vs Clef 2"
+description: "Four decision models compared with December 2026 prices, limits and independent tests. Which one is accurate, which one is confidently wrong, and which to pick."
+image: card.png
+draft: false
+categories:
+  - ai
+  - llms
+  - engineering
+faq:
+  - question: "What is Gemini Decision 2?"
+    answer: |
+      It is Google's decision model, released on 15 December 2026. You send text, images, audio, video or PDFs with a list of typed questions, and it returns probabilities instead of text. It costs $0.10 per million input tokens with no output charge, takes up to 1,000 questions and 262,144 tokens per request, and has a free tier in Google AI Studio.
+  - question: "Is Gemini Decision 2 better than Jev?"
+    answer: |
+      On Artificial Analysis's Decision Index it scores 79 against 66 for Jev 1.14, the previous Jev. I found no index score for Jev 1.16. In Sulat's smaller independent test the two newest versions were close: Jev 1.16 won on MMLU-Pro, 365 to 339 out of 420, and Gemini won on private messages, 233 to 224 out of 264. Jev is cheaper and usually faster. Gemini accepts audio, video and PDFs.
+  - question: "Which decision model is cheapest?"
+    answer: |
+      Of these four, Jev 1.16. It costs $0.021 per million input tokens until 31 December 2026 and $0.042 from 1 January 2027. Gemini Decision 2 and the OpenAI Decisions API are $0.10, and Clef 2 on Workers AI is $0.24. None of them charges for output. Perplexity's Decider v1.3, outside this comparison, is listed at $0.02.
+  - question: "Is the OpenAI Decisions API out of beta?"
+    answer: |
+      Yes. OpenAI made it generally available on 22 October 2026. It still supports only gpt-6-luna. The limit is now 400 questions per request, cached input costs $0.01 per million tokens, and images can be sent as public URLs as well as inline data.
+  - question: "Can I trust the confidence score from a decision model?"
+    answer: |
+      Not without checking it on your own data. In Arize's December 2026 study, answers that OpenAI's gpt-6-luna gave with at least 95% confidence were wrong 17% of the time on two of three benchmarks. Jev 1.14 and Gemini Decision 1 were wrong 0% to 3% of the time on the same two. Thresholds also have to be set again for every model and version.
+---
+
+When I compared [OpenAI's Decisions API with Jev](/blog/openai-decisions-api-vs-jev) in October, there were three serious options and no independent test covering all of them. In December, Google shipped Gemini Decision 2, TypeSafe shipped Jev 1.16 and Cloudflare shipped Clef 2, all within a week. There are now independent tests as well.
+
+**The short answer:** start with Gemini Decision 2 if you need audio, video or PDFs, or want a free tier to test on. Start with Jev 1.16 if you need low cost, speed and a version that will not change. Choose Clef 2 if the model has to run on your own hardware. I would not automate on the OpenAI endpoint's confidence scores without testing them first, for reasons below.
+
+## The four at a glance
+
+| | Gemini Decision 2 | Jev 1.16 | OpenAI Decisions API | Clef 2 |
+|---|---|---|---|---|
+| Released | 15 December 2026 | 16 December 2026 | GA 22 October 2026 | 11 December 2026 |
+| Input price per million tokens | $0.10 | $0.021, then $0.042 from 1 January | $0.10, cached $0.01 | $0.24 on Workers AI |
+| Output price | None | None | None | None |
+| Text and images | Yes | Yes | Yes | Yes |
+| Audio, video, PDF | Yes | No | No | No on Workers AI |
+| Context | 262,144 tokens | 64K, or 262K with a header | 1,050,000 tokens (gpt-6-luna) | 65,536 tokens hosted |
+| Questions per request | 1,000 | Not stated | 400 | 64 |
+| Free tier | Yes, in AI Studio | None listed | None listed | Weights are free |
+| Can you download it? | No | No | No | Yes, Apache-2.0 |
+
+Two details in that table are easy to miss.
+
+**Jev reads images now.** The version I wrote about in September was text and JSON only. Jev 1.14 and 1.16 accept PNG and JPEG, and can answer with a bounding box.
+
+**Google's free tier may use your data.** Free-tier usage can be used to improve Google's products, and paid usage is not. Do not test with customer messages on the free tier.
+
+## Who is most accurate?
+
+It depends on whose questions you use, which is the most useful finding here.
+
+Sulat ran the current version of each model on the same questions. The OpenAI endpoint was not included. These are correct answers from [its Clef 2 test](https://news.sulat.com/2026/12/23/cloudflare-clef-2/), published 23 December:
+
+| Test | Clef 2 | Gemini Decision 2 | Jev 1.16 |
+|---|---|---|---|
+| Banking intents, 77 labels (of 462) | **445** | 382 | 377 |
+| MMLU-Pro, knowledge (of 420) | **384** | 339 | 365 |
+| News topics (of 400) | **359** | 354 | 352 |
+| Question types (of 500) | **487** | 479 | 479 |
+| The author's own messages (of 264) | 208 | **233** | 224 |
+
+Of these three, Clef 2 wins all four public datasets and comes last on the private one. The private set is only 88 messages run three times, and the author calls the labels arguable. One possible reason is that models get tuned on tasks that look like public benchmarks. Another is noise. Either way, a public leaderboard did not predict the result on fresh messages.
+
+A second independent source, [LangWatch](https://langwatch.ai/benchmarks/jev-alternatives), tested models on judging AI replies, with data it says is not public. LangWatch sells evaluation software, and its page does not say which Jev version it used:
+
+| Model | Accuracy | 95% interval |
+|---|---|---|
+| Gemini Decision 2 | 78.4% | 75.2 to 81.6 |
+| OpenAI Decisions API | 73.0% | 70.0 to 76.2 |
+| Jev | 66.8% | 63.2 to 70.2 |
+| Clef (the first one) | 62.4% | 59.0 to 65.6 |
+
+The same page shows why a single average hides things. On catching made-up facts, OpenAI got 82% of 78 checks and Jev 79%, while Gemini Decision 2 got 59%. If catching invented facts is your job, the overall winner is the wrong choice.
+
+On [Artificial Analysis's Decision Index](https://artificialanalysis.ai/decision-models/gemini-decision-2), Gemini Decision 2 scores 79, against 66 for Jev 1.14. I found no index score for Jev 1.16 or Clef 2.
+
+## Who is confidently wrong?
+
+Accuracy tells you how often a model is right. For automation, the more important number is how often it is wrong **while sounding sure**, because those are the mistakes nobody reviews.
+
+[Arize measured this](https://labs.arize.com/blog/decision-model-calibration/) in a study published on 15 December. It counted answers given with at least 95% confidence that turned out to be wrong:
+
+| Test | OpenAI (gpt-6-luna) | Jev 1.14 | Gemini Decision 1 |
+|---|---|---|---|
+| Logic puzzles | 17.0% | 0.3% | 1.0% |
+| Comparing two answers | 16.7% | 3.0% | 0% |
+| Hallucination checks | 8.1% | 3.0% | 2.2% |
+
+The last row leaves out items where the label itself was in dispute. With them included, the figures are 13.2%, 7.1% and 3.4%.
+
+The OpenAI endpoint also favoured whichever answer came first, picking it 74% of the time where 50% would be fair.
+
+The limits of this study matter. It covers the previous Gemini and Jev versions, not the December ones. The OpenAI column is still current, because gpt-6-luna is still the only model that endpoint supports. In October I noted that OpenAI had published no calibration data. This is the first independent evidence I have seen, and it is not flattering.
+
+There is one early signal on the new versions. In Sulat's news-topic test, Clef 2 gave 351 answers with at least 0.9 confidence and got 24 wrong. Gemini Decision 2 was that sure only 223 times and got nine wrong. That is roughly 7% against 4%.
+
+## What it costs
+
+Per 1,000 decisions, from list prices, with one question per request:
+
+| Input per decision | Jev, from January | Gemini and OpenAI | Clef 2 |
+|---|---|---|---|
+| 500 tokens (a comment) | $0.021 | $0.05 | $0.12 |
+| 2,000 tokens (a ticket) | $0.084 | $0.20 | $0.48 |
+| 10,000 tokens (a document) | $0.42 | $1.00 | $2.40 |
+
+Two things change the ranking in practice.
+
+- **Models count tokens differently.** In Sulat's banking test, the same message was 1,151 tokens on Gemini, 1,687 on Jev and 1,833 on Clef 2. Jev stays cheapest, but by less than the list price suggests.
+- **Asking many questions about one input is cheap.** Gemini bills the shared input once per request, however many questions you attach. OpenAI caches shared input and charges a tenth of the price for the reused part. If you ask ten things about each document, put them in one request.
+
+At these prices, a wrong decision usually costs more than the API call. I would choose on accuracy and confidence first.
+
+## How fast are they?
+
+| Model | Median time | Measured by |
+|---|---|---|
+| Clef 2, 377 tokens | 66 ms | Sulat, from inside a Cloudflare Worker |
+| Jev 1.16, security logs | 112 ms | Sulat, through Vercel's gateway |
+| Gemini Decision 2, security logs | 192 ms | Sulat, through Vercel's gateway |
+| OpenAI Decisions API | 190 ms | Arize, per call |
+
+Only the middle two rows were measured the same way, so compare those and treat the others as rough. Clef 2's figure has almost no network in it.
+
+## Moving from an older version
+
+**From Gemini Decision 1:** probabilities used to stop at 0.01 and 0.99, and now cover the full range. The confidence value for `score` questions is calculated differently too. [Google's documentation](https://aistudio.google.com/docs/decisions-api) tells you to recalibrate your thresholds.
+
+**From Jev 1.13 or 1.14:** TypeSafe expects to send deprecation notices for both within about a month. `jev-latest` still points to 1.14, so set `jev-1.16.0` explicitly. That version is [guaranteed until at least 16 December 2028](https://docs.typesafe.ai/models), the only such commitment I found among the hosted options.
+
+**From Clef:** on Workers AI, change the model ID to `@cf/cloudflare/clef-2`. The questions and response format stay the same.
+
+In every case, set your thresholds again. They belong to one model version, not to your application.
+
+## Which one to pick
+
+- **Audio, video or PDFs:** Gemini Decision 2. It is the only one of the four that accepts them hosted.
+- **High volume and simple questions:** Jev 1.16. It has the lowest price here, a fast response and a two-year guarantee.
+- **Private data, or you need to own the weights:** Clef 2. I wrote a separate guide to [running Clef 2 locally](/blog/clef-2-run-locally-ollama-gguf).
+- **Already on OpenAI, with long repeated inputs:** the Decisions API, for the cached price. Measure how often its confident answers are wrong before you act on them automatically.
+- **The decision is expensive to get wrong:** none of these. In Arize's study, Claude Opus 5.5 and GPT-6.1 Sol beat every decision model on every test, at roughly 30 to 180 times the cost. Use a decision model for the easy cases and send the uncertain ones up.
+
+This list is four models, not the whole field. Fastino's GLiDE v1.3, Liquid's d1.3-ultra and Baseten's Bison-1 all score between 75 and 80 on the same index.
+
+## Test it in an afternoon
+
+1. Take 100 real cases and label them yourself, including the awkward ones.
+2. Run all of them through two models with the same wording.
+3. Count the answers above 90% confidence that are wrong. That is your real automation risk.
+4. Set a threshold for each model from that count, and send everything below it to a person or a larger model.
+
+My [guide to LLM evals](/blog/llm-evals-for-beginners) covers how many cases you need before a difference means anything.
+
+## Sources
+
+Read on 27 December 2026. I did not run these tests myself.
+
+- Google: [Gemini Decision 2 announcement](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/), [Decisions API docs](https://aistudio.google.com/docs/decisions-api), [pricing](https://aistudio.google.com/docs/pricing)
+- TypeSafe: [Jev 1.16 post](https://typesafe.ai/blog/jev-1-16), [model docs](https://docs.typesafe.ai/models)
+- OpenAI: [general availability post](https://openai.com/index/decisions-api/), [Decisions guide](https://developers.openai.com/api/docs/guides/decisions)
+- Cloudflare: [Clef 2 model page](https://developers.cloudflare.com/workers-ai/models/clef-2/)
+- Independent tests: [Sulat on Clef 2](https://news.sulat.com/2026/12/23/cloudflare-clef-2/), [Sulat on security logs](https://news.sulat.com/2026/12/17/perplexity-guardian-decider/), [Arize on calibration](https://labs.arize.com/blog/decision-model-calibration/), [LangWatch](https://langwatch.ai/benchmarks/jev-alternatives), [Artificial Analysis](https://artificialanalysis.ai/decision-models/gemini-decision-2)
