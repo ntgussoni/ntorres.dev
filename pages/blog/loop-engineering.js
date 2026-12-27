@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import matter from 'gray-matter';
 import BlogLayout from '../../components/BlogLayout';
-import getPost from '../../components/get-post';
+import { getPostSummary } from '../../components/get-post';
 import { BlogPostList } from '../../components/BlogPostList';
 
 export default function LoopEngineeringHub({ posts }) {
@@ -117,14 +117,7 @@ export async function getStaticProps() {
       return orderA - orderB;
     });
 
-  const posts = await Promise.all(
-    folders.map(
-      (folder) =>
-        new Promise((resolve) =>
-          getPost(folder).then((post) => resolve({ folderName: folder, post }))
-        )
-    )
-  );
+  const posts = folders.map(getPostSummary);
 
   return {
     props: { posts },

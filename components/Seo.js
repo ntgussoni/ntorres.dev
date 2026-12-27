@@ -13,6 +13,7 @@ export default function Seo({
   path = '/',
   type = 'website',
   publishedTime,
+  modifiedTime,
   jsonLd = [],
 }) {
   const pageTitle = title ? `${title} — ${SITE_NAME}` : SITE_NAME;
@@ -41,6 +42,9 @@ export default function Seo({
 
       {publishedTime && (
         <meta property="article:published_time" content={publishedTime} />
+      )}
+      {modifiedTime && (
+        <meta property="article:modified_time" content={modifiedTime} />
       )}
 
       <meta name="twitter:card" content="summary_large_image" />

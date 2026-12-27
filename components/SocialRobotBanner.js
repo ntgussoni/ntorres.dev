@@ -4,21 +4,61 @@ import { externalLinkProps } from '../lib/links';
 
 const SOCIALROBOT_URL = 'https://socialrobot.io';
 
+/** Tags the link with its placement so clicks can be told apart in analytics. */
+const trackedUrl = (placement) =>
+  `${SOCIALROBOT_URL}/?${new URLSearchParams({
+    utm_source: 'ntorres.dev',
+    utm_medium: 'referral',
+    utm_campaign: 'socialrobot_banner',
+    utm_content: placement,
+  })}`;
+
 /**
- * SocialRobot promo banner. Two variants:
+ * SocialRobot promo banner. Three variants:
  * - "hero": full-width card for the top of the landing page
- * - "sidebar": compact card for the blog post side nav
+ * - "sidebar": compact card for the blog post side nav (desktop only)
+ * - "inline": short mention inside the post body, on every screen size
  *
  * Copy leads with the founder story (the problem, why it was built),
- * then the promise. External link is nofollow.
+ * then the promise.
  */
 export default function SocialRobotBanner({ variant = 'hero' }) {
-  const linkProps = externalLinkProps(SOCIALROBOT_URL);
+  const href = trackedUrl(variant);
+  const linkProps = externalLinkProps(href);
+
+  if (variant === 'inline') {
+    return (
+      <aside
+        aria-label="About SocialRobot"
+        className="not-prose my-10 flex items-start gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-4"
+      >
+        <Image
+          src={socialrobotIcon}
+          alt=""
+          width={32}
+          height={32}
+          className="h-8 w-8 shrink-0 rounded-md object-contain"
+        />
+        <p className="text-sm leading-relaxed text-neutral-600">
+          I also build{' '}
+          <a
+            href={href}
+            {...linkProps}
+            className="font-semibold text-neutral-900 underline decoration-neutral-300 underline-offset-2 transition-colors hover:decoration-neutral-900"
+          >
+            SocialRobot
+          </a>
+          , because social was eating my build time. It schedules a week of
+          posts in one sitting.
+        </p>
+      </aside>
+    );
+  }
 
   if (variant === 'sidebar') {
     return (
       <a
-        href={SOCIALROBOT_URL}
+        href={href}
         {...linkProps}
         className="group block rounded-xl border border-neutral-200 bg-white p-3 transition-shadow hover:shadow-md"
       >
@@ -48,7 +88,7 @@ export default function SocialRobotBanner({ variant = 'hero' }) {
 
   return (
     <a
-      href={SOCIALROBOT_URL}
+      href={href}
       {...linkProps}
       className="group mb-12 flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-6 transition-shadow hover:shadow-md sm:flex-row sm:items-center sm:gap-6 sm:p-8"
     >

@@ -8,6 +8,7 @@ const BlogLayout = ({
   path = '/blog',
   type = 'website',
   publishedTime,
+  modifiedTime,
   jsonLd,
 }) => (
   <Layout
@@ -17,6 +18,7 @@ const BlogLayout = ({
     path={path}
     type={type}
     publishedTime={publishedTime}
+    modifiedTime={modifiedTime}
     jsonLd={jsonLd}
   >
     {children}
