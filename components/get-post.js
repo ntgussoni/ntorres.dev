@@ -5,57 +5,63 @@ import matter from 'gray-matter';
 import remarkGfm from 'remark-gfm';
 import rehypePrettyCode from 'rehype-pretty-code';
 import rehypePrettyCodeOptions from '../lib/rehype-pretty-code';
+import remarkPostBody from '../lib/remark-post-body';
+import { parsePostDateRaw } from '../lib/sort-posts';
 
-const getPost = async (slug) => {
-  const folderName = slug;
-  const fileName = path.join(process.cwd(), 'posts', folderName, 'index.mdx');
-  const markdownWithMetadata = fs.readFileSync(fileName).toString();
+const DATE_FORMAT = { year: 'numeric', month: 'long', day: 'numeric' };
 
-  const { data, content } = matter(markdownWithMetadata);
-  if (
-    !data.title ||
-    !data.date ||
-    !data.categories ||
-    !data.title ||
-    !data.description
-  ) {
+const readPost = (slug) => {
+  const fileName = path.join(process.cwd(), 'posts', slug, 'index.mdx');
+  const { data, content } = matter(fs.readFileSync(fileName, 'utf8'));
+
+  if (!data.title || !data.date || !data.categories || !data.description) {
     throw new Error(`Post ${fileName} is invalid`);
   }
 
   // Frontmatter uses DD/MM/YYYY (e.g. 25/06/2026)
-  const parsePostDate = (dateStr) => {
-    const str = String(dateStr).trim();
-    const dmy = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-    if (dmy) {
-      const [, day, month, year] = dmy;
-      return new Date(Number(year), Number(month) - 1, Number(day));
+  const formatDate = (dateStr) => {
+    const date = parsePostDateRaw(dateStr);
+    if (date.getTime() === 0) {
+      throw new Error(`Invalid date in post ${fileName}: ${dateStr}`);
     }
-    const parsed = new Date(str);
-    if (!Number.isNaN(parsed.getTime())) return parsed;
-    throw new Error(`Invalid date in post ${fileName}: ${str}`);
+    return date.toLocaleDateString('en-US', DATE_FORMAT);
   };
-
-  const options = { year: 'numeric', month: 'long', day: 'numeric' };
-  const formattedDate = parsePostDate(data.date).toLocaleDateString(
-    'en-US',
-    options
-  );
 
   const metadata = {
     ...data,
-    date: formattedDate,
+    date: formatDate(data.date),
     dateRaw: data.date,
   };
+
+  if (data.updated) {
+    metadata.updated = formatDate(data.updated);
+    metadata.updatedRaw = data.updated;
+  }
+
+  return { metadata, content };
+};
+
+/** Metadata for post lists. Leaves out the body and FAQ to keep pages small. */
+export const getPostSummary = (slug) => {
+  const { metadata } = readPost(slug);
+  const summary = { ...metadata };
+  delete summary.faq;
+
+  return { folderName: slug, post: { metadata: summary } };
+};
+
+const getPost = async (slug) => {
+  const { metadata, content } = readPost(slug);
 
   const mdxSource = await serialize(content, {
     blockJS: false,
     mdxOptions: {
-      remarkPlugins: [remarkGfm],
+      remarkPlugins: [remarkGfm, remarkPostBody],
       rehypePlugins: [[rehypePrettyCode, rehypePrettyCodeOptions]],
     },
   });
 
-  return { folderName, mdxSource, metadata };
+  return { folderName: slug, mdxSource, metadata };
 };
 
 export default getPost;

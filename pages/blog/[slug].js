@@ -17,6 +17,7 @@ import SeriesNav from '../../components/SeriesNav';
 import CopyPageMenu from '../../components/CopyPageMenu';
 import SocialRobotBanner from '../../components/SocialRobotBanner';
 import { getPostOgImageUrl, absoluteUrl } from '../../lib/site';
+import { postDateIso } from '../../lib/sort-posts';
 import { externalLinkProps } from '../../lib/links';
 import profilePic from '../../public/avatar.png';
 
@@ -65,6 +66,7 @@ const formatCategory = (category) =>
     .join(' ');
 
 const loadComponents = (folderName) => ({
+  SocialRobotMention: () => <SocialRobotBanner variant="inline" />,
   img: (props) => <PostImage folderName={folderName} {...props} />,
   a: (props) => {
     const { href } = props;
@@ -112,21 +114,11 @@ const loadComponents = (folderName) => ({
   ),
 });
 
-const parsePostDateIso = (dateStr) => {
-  const str = String(dateStr).trim();
-  const dmy = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (dmy) {
-    const [, day, month, year] = dmy;
-    return new Date(Number(year), Number(month) - 1, Number(day)).toISOString();
-  }
-  const parsed = new Date(str);
-  return Number.isNaN(parsed.getTime()) ? undefined : parsed.toISOString();
-};
-
 const Post = ({ folderName, post: { metadata, mdxSource }, seriesNav }) => {
   const components = useMemo(() => loadComponents(folderName), [folderName]);
   const category = metadata.categories?.[0];
-  const publishedTime = parsePostDateIso(metadata.dateRaw);
+  const publishedTime = postDateIso(metadata.dateRaw);
+  const modifiedTime = postDateIso(metadata.updatedRaw) ?? publishedTime;
   const ogImage = getPostOgImageUrl(folderName);
   const postUrl = absoluteUrl(`/blog/${folderName}`);
 
@@ -138,7 +130,7 @@ const Post = ({ folderName, post: { metadata, mdxSource }, seriesNav }) => {
       description: metadata.description,
       image: [ogImage],
       datePublished: publishedTime,
-      dateModified: publishedTime,
+      dateModified: modifiedTime,
       author: {
         '@type': 'Person',
         name: 'Nicolás Torres',
@@ -179,6 +171,7 @@ const Post = ({ folderName, post: { metadata, mdxSource }, seriesNav }) => {
       path={`/blog/${folderName}`}
       type="article"
       publishedTime={publishedTime}
+      modifiedTime={modifiedTime}
       jsonLd={jsonLd}
     >
       <article>
@@ -198,7 +191,16 @@ const Post = ({ folderName, post: { metadata, mdxSource }, seriesNav }) => {
                 </>
               )}
               <span aria-hidden="true">·</span>
-              <time dateTime={metadata.dateRaw}>{metadata.date}</time>
+              <time dateTime={publishedTime}>{metadata.date}</time>
+              {metadata.updated && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    Updated{' '}
+                    <time dateTime={modifiedTime}>{metadata.updated}</time>
+                  </span>
+                </>
+              )}
             </div>
             <CopyPageMenu slug={folderName} title={metadata.title} />
           </div>

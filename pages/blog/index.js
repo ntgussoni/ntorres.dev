@@ -1,6 +1,6 @@
 import fs from 'fs';
 import BlogLayout from '../../components/BlogLayout';
-import getPost from '../../components/get-post';
+import { getPostSummary } from '../../components/get-post';
 import { BlogPostList } from '../../components/BlogPostList';
 import { sortPosts } from '../../lib/sort-posts';
 
@@ -26,14 +26,7 @@ export default function BlogIndex({ posts }) {
 export async function getStaticProps() {
   const folders = fs.readdirSync(`${process.cwd()}/posts`);
 
-  const posts = await Promise.all(
-    folders.map(
-      (folder) =>
-        new Promise((resolve) =>
-          getPost(folder).then((post) => resolve({ folderName: folder, post }))
-        )
-    )
-  );
+  const posts = folders.map(getPostSummary);
 
   const published = process.env.IS_DEVELOPMENT
     ? posts

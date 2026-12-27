@@ -9,7 +9,7 @@ import socialrobotIcon from '../public/projects/showcase/socialrobot-icon.png';
 import rachetIcon from '../public/projects/showcase/rachet-icon.png';
 import sousoIcon from '../public/projects/showcase/souso-icon.png';
 import { getContributions, GITHUB_REVALIDATE_SECONDS } from '../components/github';
-import getPost from '../components/get-post';
+import { getPostSummary } from '../components/get-post';
 import { BlogPostList } from '../components/BlogPostList';
 import { RecentContributions } from '../components/RecentContributions';
 import { ContributionGraph } from '../components/ContributionGraph';
@@ -151,7 +151,7 @@ export default function Home({ githubData, posts, seriesHighlight }) {
         </Link>
       </div>
       <div className="mb-16">
-        <BlogPostList posts={posts.slice(0, 3)} />
+        <BlogPostList posts={posts} />
       </div>
 
       <h2 className="mb-8 text-sm font-semibold uppercase tracking-wider text-neutral-500">
@@ -289,16 +289,7 @@ export async function getStaticProps() {
 
   const githubData = await getContributions(process.env.GITHUB_KEY);
 
-  const posts = sortPosts(
-    await Promise.all(
-      folders.map(
-        (folder) =>
-          new Promise((resolve) =>
-            getPost(folder).then((post) => resolve({ folderName: folder, post }))
-          )
-      )
-    )
-  );
+  const posts = sortPosts(folders.map(getPostSummary));
 
   const publishedPosts = process.env.IS_DEVELOPMENT
     ? posts
@@ -318,7 +309,7 @@ export async function getStaticProps() {
 
   return {
     props: {
-      posts: sortPosts(publishedPosts),
+      posts: publishedPosts.slice(0, 3),
       seriesHighlight: firstSeriesPost
         ? {
             folderName: firstSeriesPost.folderName,

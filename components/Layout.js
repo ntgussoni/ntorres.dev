@@ -11,6 +11,7 @@ const Layout = ({
   path = '/',
   type = 'website',
   publishedTime,
+  modifiedTime,
   jsonLd,
   wide = false,
 }) => (
@@ -22,6 +23,7 @@ const Layout = ({
       path={path}
       type={type}
       publishedTime={publishedTime}
+      modifiedTime={modifiedTime}
       jsonLd={jsonLd}
     />
     <SiteHeader />
