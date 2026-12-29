@@ -10,6 +10,8 @@
     "indexnow": "node scripts/submit-indexnow.mjs"
   },
   "dependencies": {
+    "@tailwindcss/postcss": "^4.3.1",
+    "@tailwindcss/typography": "^0.5.16",
     "clsx": "^2.1.1",
     "googleapis": "^171.4.0",
     "gray-matter": "^4.0.3",
@@ -17,23 +19,21 @@
     "next": "^16.5.3",
     "next-mdx-remote": "^6.0.0",
     "nodemailer": "^11.4.1",
+    "postcss": "^8.5.4",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "react-gtm-module": "^2.0.11",
     "react-hook-form": "^7.56.4",
     "rehype-pretty-code": "^0.14.3",
     "remark-gfm": "^4.0.1",
-    "shiki": "^4.3.0"
+    "shiki": "^4.3.0",
+    "tailwindcss": "^4.3.1"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4.3.1",
-    "@tailwindcss/typography": "^0.5.16",
     "eslint": "^9.28.0",
     "eslint-config-next": "^16.5.3",
     "eslint-config-prettier": "^10.1.5",
-    "postcss": "^8.5.4",
-    "prettier": "^3.5.3",
-    "tailwindcss": "^4.3.1"
+    "prettier": "^3.5.3"
   },
   "overrides": {
     "@tailwindcss/typography": {
